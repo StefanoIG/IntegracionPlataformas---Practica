@@ -1,0 +1,40 @@
+# SEGURIDAD: ConfigMap sin información sensible
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: secure-config
+  namespace: demo-secure
+data:
+  app_name: "Secure Demo App"
+  log_level: "INFO"
+  max_connections: "100"
+  timeout: "30s"
+  environment: "production"
+---
+# SEGURIDAD: Secret con manejo adecuado
+apiVersion: v1
+kind: Secret
+metadata:
+  name: secure-secret
+  namespace: demo-secure
+  annotations:
+    # SEGURIDAD: Rotación automática de secretos
+    secret.reloader.stakater.com/match: "true"
+type: Opaque
+data:
+  # Nota: En producción, estos valores deberían ser inyectados
+  # por un sistema de gestión de secretos como Vault, AWS Secrets Manager, etc.
+  username: YWRtaW4=  # admin (solo para demo)
+  # Las contraseñas reales deberían ser generadas automáticamente
+  # y no estar hardcodeadas en los manifiestos
+---
+# SEGURIDAD: Namespace dedicado
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-secure
+  labels:
+    name: demo-secure
+    security.level: "high"
+  annotations:
+    security.policy: "restricted"

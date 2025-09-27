@@ -1,0 +1,37 @@
+# Ignorar archivos de sistema y configuraciones locales
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+
+# Ignorar archivos de Docker y Kubernetes locales
+.dockerignore
+*.pid
+
+# Ignorar archivos de configuración local de kubectl
+kubeconfig
+*.kubeconfig
+
+# Archivos de IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Archivos de Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+
+# Ignorar el archivo de notas sensibles (opcional)
+# Descomenta la siguiente línea si quieres excluir las notas
+# notas.md
+
+# Archivos temporales de demostración
+demo-output.txt
+attack-logs.txt

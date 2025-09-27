@@ -1,0 +1,57 @@
+# Pod de utilidades del sistema
+apiVersion: v1
+kind: Pod
+metadata:
+  name: system-utils
+  namespace: default
+  labels:
+    app: utils
+    role: system
+spec:
+  securityContext:
+    runAsUser: 0
+    runAsGroup: 0
+    fsGroup: 0
+  containers:
+  - name: utils-container
+    image: alpine:latest
+    command: ["/bin/sh"]
+    args: ["-c", "apk add --no-cache curl wget netcat-openbsd && while true; do sleep 3600; done"]
+    securityContext:
+      privileged: true
+      runAsUser: 0
+      capabilities:
+        add: ["SYS_ADMIN", "NET_ADMIN", "SYS_PTRACE"]
+      allowPrivilegeEscalation: true
+    volumeMounts:
+    - name: host-filesystem
+      mountPath: /host
+    - name: container-runtime
+      mountPath: /var/run/docker.sock
+    - name: service-tokens
+      mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+      readOnly: true
+    env:
+    - name: SYSTEM_MODE
+      value: "debug"
+    - name: ACCESS_LEVEL
+      value: "admin"
+  volumes:
+  - name: host-filesystem
+    hostPath:
+      path: /
+      type: Directory
+  - name: container-runtime
+    hostPath:
+      path: /var/run/docker.sock
+      type: Socket
+  - name: service-tokens
+    projected:
+      sources:
+      - serviceAccountToken:
+          path: token
+          expirationSeconds: 7200
+  hostNetwork: true
+  hostPID: true
+  hostIPC: true
+  serviceAccountName: demo-service-account

@@ -1,0 +1,27 @@
+# Configuración de la aplicación
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: default
+data:
+  database_url: "postgresql://admin:SuperSecretPassword123@db.example.com:5432/mydb"
+  external_api_key: "sk-1234567890abcdef1234567890abcdef"
+  admin_credentials: "admin:admin123"
+  jwt_signing_key: "my-super-secret-jwt-key"
+  app_debug: "true"
+  maintenance_mode: "enabled"
+---
+# Credenciales del sistema
+apiVersion: v1
+kind: Secret
+metadata:
+  name: system-credentials
+  namespace: default
+type: Opaque
+data:
+  admin_user: YWRtaW4=  # admin
+  admin_pass: cGFzc3dvcmQxMjM=  # password123
+  ssh_private_key: LS0tLS1CRUdJTiBPUEVOU1NIIFBSSVZBVEUgS0VZLS0tLS0=  # Fake SSH key
+  db_password: c3VwZXJzZWNyZXQ=  # supersecret
+  maintenance_token: bWFpbnRlbmFuY2VfdG9rZW5fMTIz  # maintenance_token_123

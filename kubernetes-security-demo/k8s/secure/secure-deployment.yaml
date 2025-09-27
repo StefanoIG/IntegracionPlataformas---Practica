@@ -1,0 +1,162 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: secure-demo-app
+  namespace: demo-secure
+  labels:
+    app: secure-demo
+    version: "1.0"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: secure-demo
+  template:
+    metadata:
+      labels:
+        app: secure-demo
+    spec:
+      # SEGURIDAD: ServiceAccount específico con permisos mínimos
+      serviceAccountName: secure-service-account
+      # SEGURIDAD: Configuración de seguridad del pod
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: demo-app
+        image: secure-demo:latest
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8080
+        env:
+        - name: NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        # SEGURIDAD: Configuración de seguridad del contenedor
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          runAsUser: 1001
+          runAsGroup: 1001
+          capabilities:
+            drop: ["ALL"]
+          readOnlyRootFilesystem: true
+          seccompProfile:
+            type: RuntimeDefault
+        # SEGURIDAD: Límites de recursos
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "50m"
+          limits:
+            memory: "128Mi"
+            cpu: "100m"
+        # SEGURIDAD: Probes de salud configurados
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          timeoutSeconds: 5
+          failureThreshold: 3
+        # SEGURIDAD: Volumen temporal para escritura
+        volumeMounts:
+        - name: tmp-volume
+          mountPath: /tmp
+      volumes:
+      - name: tmp-volume
+        emptyDir: {}
+      # SEGURIDAD: Sin acceso a recursos del host
+      hostNetwork: false
+      hostPID: false
+      hostIPC: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: secure-demo-service
+  namespace: demo-secure
+  labels:
+    app: secure-demo
+spec:
+  selector:
+    app: secure-demo
+  ports:
+  - port: 80
+    targetPort: 8080
+    protocol: TCP
+  type: ClusterIP
+---
+# SEGURIDAD: Ingress con restricciones de acceso
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: secure-demo-ingress
+  namespace: demo-secure
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+    nginx.ingress.kubernetes.io/rate-limit: "10"
+    nginx.ingress.kubernetes.io/rate-limit-window: "1m"
+spec:
+  rules:
+  - host: secure-demo.local
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: secure-demo-service
+            port:
+              number: 80
+---
+# SEGURIDAD: ServiceAccount con permisos mínimos
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: secure-service-account
+  namespace: demo-secure
+automountServiceAccountToken: false
+---
+# SEGURIDAD: Role con permisos específicos y mínimos
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: secure-role
+  namespace: demo-secure
+rules:
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list"]
+- apiGroups: [""]
+  resources: ["services"]
+  verbs: ["get"]
+---
+# SEGURIDAD: Binding del Role (no ClusterRole)
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: secure-role-binding
+  namespace: demo-secure
+subjects:
+- kind: ServiceAccount
+  name: secure-service-account
+  namespace: demo-secure
+roleRef:
+  kind: Role
+  name: secure-role
+  apiGroup: rbac.authorization.k8s.io
