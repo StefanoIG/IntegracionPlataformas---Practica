@@ -1,0 +1,67 @@
+# SEGURIDAD: NetworkPolicy para restringir tráfico
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: secure-demo-network-policy
+  namespace: demo-secure
+spec:
+  podSelector:
+    matchLabels:
+      app: secure-demo
+  policyTypes:
+  - Ingress
+  - Egress
+  ingress:
+  - from:
+    - namespaceSelector:
+        matchLabels:
+          name: ingress-nginx
+    - podSelector:
+        matchLabels:
+          app: nginx-ingress
+    ports:
+    - protocol: TCP
+      port: 8080
+  egress:
+  # Permitir DNS
+  - to: []
+    ports:
+    - protocol: UDP
+      port: 53
+  # Permitir conexiones HTTPS salientes (para APIs externas)
+  - to: []
+    ports:
+    - protocol: TCP
+      port: 443
+---
+# SEGURIDAD: ResourceQuota para limitar recursos del namespace
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: secure-demo-quota
+  namespace: demo-secure
+spec:
+  hard:
+    requests.cpu: "2"
+    requests.memory: 2Gi
+    limits.cpu: "4"
+    limits.memory: 4Gi
+    pods: "10"
+    services: "5"
+    persistentvolumeclaims: "2"
+---
+# SEGURIDAD: LimitRange para establecer límites por defecto
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: secure-demo-limits
+  namespace: demo-secure
+spec:
+  limits:
+  - default:
+      cpu: "100m"
+      memory: "128Mi"
+    defaultRequest:
+      cpu: "50m"
+      memory: "64Mi"
+    type: Container
